@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>许多的汉堡大挑战</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        /* 自定义动画 */
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          20%, 60% { transform: translateX(-6px) rotate(-5deg); }
+          40%, 80% { transform: translateX(6px) rotate(5deg); }
+        }
+        .animate-shake {
+          animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        .animate-bounce-slow {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+            50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+        }
+        @keyframes stamp {
+          0% { opacity: 0; transform: scale(3) rotate(-15deg); }
+          100% { opacity: 0.8; transform: scale(1) rotate(-15deg); }
+        }
+        .animate-stamp {
+          animation: stamp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 0.6s;
+        }
+        @keyframes confetti-explode {
+          0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+          100% { opacity: 0; transform: translate(calc((Math.random() - 0.5) * 400px), calc((Math.random() - 0.5) * 400px)) rotate(720deg) scale(0); left: 50%; top: 50%; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // --- 图标组件 (SVG) ---
+        const Utensils = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        );
+        const DollarSign = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        );
+        const ShoppingCart = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        );
+        const XCircle = ({ size, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        );
+        const RefreshCw = ({ size, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        );
+        const CheckCircle = ({ size, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        );
+        const Trophy = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v3a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V4"/><path d="M5 4v1a3 3 0 0 0 3 3"/><path d="M19 4v1a3 3 0 0 1-3 3"/></svg>
+        );
+
+        // --- 简易烟花/撒花特效组件 ---
+        const Confetti = () => {
+          const [particles, setParticles] = useState([]);
+
+          useEffect(() => {
+            const colors = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6'];
+            const newParticles = Array.from({ length: 50 }).map((_, i) => ({
+              id: i,
+              x: 50, // Start from center
+              y: 50,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              delay: Math.random() * 0.2,
+              duration: 0.5 + Math.random() * 0.5,
+              // Random direction vector
+              tx: (Math.random() - 0.5) * 400,
+              ty: (Math.random() - 0.5) * 400
+            }));
+            setParticles(newParticles);
+          }, []);
+
+          return (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden z-50">
+              {particles.map((p) => (
+                <div
+                  key={p.id}
+                  className="absolute w-3 h-3 rounded-sm opacity-0"
+                  style={{
+                    backgroundColor: p.color,
+                    left: `${p.x}%`,
+                    top: `${p.y}%`,
+                    // We use inline style for custom variable injection in CSS or just hardcode keyframes logic
+                    // For simplicity in single file without complex build, let's use transition/transform directly or a specific style
+                    transform: `translate(${p.tx}px, ${p.ty}px) rotate(${Math.random() * 720}deg)`,
+                    transition: `all ${p.duration}s ease-out ${p.delay}s`,
+                    opacity: 0
+                  }}
+                  ref={(el) => {
+                      // Trigger animation after mount
+                      if (el) {
+                          setTimeout(() => {
+                              el.style.opacity = 1;
+                              requestAnimationFrame(() => {
+                                  el.style.transform = `translate(${p.tx}px, ${p.ty}px) rotate(${Math.random() * 720}deg) scale(0)`;
+                                  el.style.opacity = 0;
+                              });
+                          }, 10);
+                      }
+                  }}
+                />
+              ))}
+            </div>
+          );
+        };
+
+        // --- 小票组件 ---
+        const Receipt = ({ items, total, onClose }) => {
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+              <div className="relative bg-white w-72 p-6 shadow-2xl transform rotate-[-2deg] font-mono text-sm border-t-8 border-slate-800 animate-in slide-in-from-top-10 duration-500 origin-top">
+                {/* 锯齿边缘模拟 */}
+                <div className="absolute -bottom-2 left-0 right-0 h-4 bg-white" style={{ clipPath: 'polygon(0% 0%, 5% 100%, 10% 0%, 15% 100%, 20% 0%, 25% 100%, 30% 0%, 35% 100%, 40% 0%, 45% 100%, 50% 0%, 55% 100%, 60% 0%, 65% 100%, 70% 0%, 75% 100%, 80% 0%, 85% 100%, 90% 0%, 95% 100%, 100% 0%)'}}></div>
+                
+                <div className="text-center mb-6 border-b-2 border-dashed border-slate-300 pb-4">
+                   <div className="flex justify-center mb-2"><Utensils className="w-8 h-8 text-slate-800" /></div>
+                   <h3 className="text-2xl font-black uppercase tracking-widest text-slate-800">快乐汉堡店</h3>
+                   <p className="text-slate-500 text-xs mt-1">Receipt No. {Math.floor(Math.random() * 89999 + 10000)}</p>
+                   <p className="text-slate-400 text-xs">{new Date().toLocaleString()}</p>
+                </div>
+
+                <div className="space-y-3 mb-6">
+                  {items.map((item, i) => (
+                     <div key={i} className="flex justify-between items-end">
+                       <span className="font-bold text-slate-700">{item.name}</span>
+                       <div className="flex-1 border-b border-dotted border-slate-300 mx-2 mb-1"></div>
+                       <span className="font-mono text-slate-900">¥{item.price}.00</span>
+                     </div>
+                  ))}
+                </div>
+
+                <div className="border-t-2 border-slate-800 my-4 pt-4">
+                   <div className="flex justify-between font-black text-2xl text-slate-900 mb-1">
+                     <span>TOTAL</span>
+                     <span>¥{total}.00</span>
+                   </div>
+                   <div className="flex justify-between text-xs text-slate-500">
+                     <span>BUDGET LIMIT</span>
+                     <span>¥60.00</span>
+                   </div>
+                </div>
+
+                {/* 印章效果 */}
+                <div className="absolute bottom-16 right-4 rotate-[-15deg] border-4 border-green-600 text-green-600 px-2 py-1 font-black text-xl opacity-0 animate-stamp">
+                   PAYMENT<br/>SUCCESS
+                </div>
+
+                <div className="mt-8 text-center text-xs text-slate-400">
+                   *** 谢谢惠顾 ***
+                   <br/>
+                   请保留小票以便报销
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // --- 音效管理类 ---
+        class SoundManager {
+          constructor() {
+            this.sounds = {
+              click: new Audio('https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3'),
+              add: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'),
+              remove: new Audio('https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3'),
+              success: new Audio('https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3'), 
+              error: new Audio('https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3'),
+              reset: new Audio('https://assets.mixkit.co/active_storage/sfx/2584/2584-preview.mp3'),
+              print: new Audio('https://assets.mixkit.co/active_storage/sfx/2418/2418-preview.mp3'), 
+            };
+            Object.values(this.sounds).forEach(sound => {
+              sound.volume = 0.5;
+              sound.load();
+            });
+          }
+
+          play(soundName) {
+            const sound = this.sounds[soundName];
+            if (sound) {
+              sound.currentTime = 0;
+              sound.play().catch(e => console.warn("Sound play failed (interaction required):", e));
+            }
+          }
+        }
+
+        const BurgerChallenge = () => {
+          const BUDGET = 60;
+          const TARGET_COUNT = 2;
+          const soundManagerRef = useRef(null);
+
+          useEffect(() => {
+            soundManagerRef.current = new SoundManager();
+          }, []);
+
+          const playSound = useCallback((soundName) => {
+            soundManagerRef.current?.play(soundName);
+          }, []);
+
+          const menuItems = [
+            { 
+              id: 'A', 
+              name: 'A套餐', 
+              price: 25, 
+              desc: '汉堡 + 薯条',
+              icon: <div className="flex gap-1"><span className="text-4xl drop-shadow-md filter hover:brightness-110">🍔</span><span className="text-4xl drop-shadow-md">🍟</span></div>,
+              color: 'from-orange-400 to-orange-500 border-orange-600'
+            },
+            { 
+              id: 'B', 
+              name: 'B套餐', 
+              price: 29, 
+              desc: '汉堡 + 可乐',
+              icon: <div className="flex gap-1"><span className="text-4xl drop-shadow-md filter hover:brightness-110">🍔</span><span className="text-4xl drop-shadow-md">🥤</span></div>,
+              color: 'from-red-400 to-red-500 border-red-600'
+            },
+            { 
+              id: 'C', 
+              name: 'C套餐', 
+              price: 33, 
+              desc: '汉堡 + 薯条 + 可乐',
+              icon: <div className="flex gap-1"><span className="text-4xl drop-shadow-md filter hover:brightness-110">🍔</span><span className="text-4xl drop-shadow-md">🍟</span><span className="text-4xl drop-shadow-md">🥤</span></div>,
+              color: 'from-yellow-400 to-yellow-500 border-yellow-600'
+            }
+          ];
+
+          const [cart, setCart] = useState([]);
+          const [foundStrategies, setFoundStrategies] = useState([]);
+          const [feedback, setFeedback] = useState(null); 
+          const [shake, setShake] = useState(false); 
+          const [showConfetti, setShowConfetti] = useState(false);
+          const [showReceipt, setShowReceipt] = useState(false);
+          const [characterState, setCharacterState] = useState('idle');
+
+          const currentTotal = cart.reduce((sum, item) => sum + item.price, 0);
+
+          useEffect(() => {
+            let timer;
+            if (characterState !== 'idle' && characterState !== 'waiting' && !showReceipt) {
+              timer = setTimeout(() => {
+                setCharacterState('idle');
+              }, 3000);
+            }
+            return () => clearTimeout(timer);
+          }, [characterState, showReceipt]);
+
+          useEffect(() => {
+            if (cart.length > 0 && cart.length < TARGET_COUNT) {
+              setCharacterState('waiting');
+            } else if (cart.length === 0) {
+              setCharacterState('idle');
+            } else if (cart.length === TARGET_COUNT && !feedback && !showReceipt) {
+              setCharacterState('waiting');
+            }
+          }, [cart, feedback, showReceipt]);
+
+          const addToCart = (item) => {
+            if (cart.length >= TARGET_COUNT) {
+              playSound('error');
+              setFeedback({ type: 'info', msg: '只能选择 2 份套餐哦！请先移除一份或点击重置。' });
+              setCharacterState('thinking');
+              return;
+            }
+            playSound('add');
+            setCart([...cart, item]);
+            setFeedback(null);
+          };
+
+          const removeFromCart = (index) => {
+            playSound('remove');
+            const newCart = [...cart];
+            newCart.splice(index, 1);
+            setCart(newCart);
+            setFeedback(null);
+          };
+
+          const resetCart = () => {
+            playSound('reset');
+            setCart([]);
+            setFeedback(null);
+            setCharacterState('idle');
+          };
+
+          const handleCheckout = () => {
+            if (cart.length !== TARGET_COUNT) {
+              playSound('click');
+              setFeedback({ type: 'info', msg: '我还想要再点一份套餐呢！' });
+              setCharacterState('thinking');
+              return;
+            }
+
+            if (currentTotal > BUDGET) {
+                playSound('error');
+                setShake(true);
+                setFeedback({ type: 'error', msg: `总价 ${currentTotal} 元，超过预算啦！😱` });
+                setCharacterState('shocked');
+                setTimeout(() => setShake(false), 500);
+            } else {
+                const comboId = cart.map(i => i.id).sort().join('+');
+                
+                if (foundStrategies.includes(comboId)) {
+                    playSound('click');
+                    setFeedback({ type: 'info', msg: '这个搭配我们刚才试过啦，换一个吧！🤔' });
+                    setCharacterState('thinking');
+                } else {
+                    playSound('print');
+                    setShowReceipt(true);
+                    
+                    setTimeout(() => {
+                       playSound('success');
+                       setShowConfetti(true);
+                       setCharacterState('happy');
+                    }, 600);
+
+                    setFoundStrategies([...foundStrategies, comboId]);
+                    setFeedback({ type: 'success', msg: `太棒了！${currentTotal} 元 ≤ 60 元。这个方案可行！🎉` });
+                    
+                    setTimeout(() => {
+                        setShowConfetti(false);
+                        setShowReceipt(false);
+                        setCart([]);
+                        setFeedback(null);
+                    }, 3500);
+                }
+            }
+          };
+
+          const totalPossibleSolutions = 4;
+          const progress = (foundStrategies.length / totalPossibleSolutions) * 100;
+
+          const renderCharacter = () => {
+            let emoji = '😋';
+            let animationClass = 'animate-bounce-slow';
+            let bgColor = 'bg-yellow-200';
+
+            switch (characterState) {
+              case 'happy':
+                emoji = '🤩'; animationClass = 'animate-bounce'; bgColor = 'bg-green-200'; break;
+              case 'shocked':
+                emoji = '😵'; animationClass = 'animate-shake'; bgColor = 'bg-red-200'; break;
+              case 'thinking':
+                emoji = '🤔'; animationClass = 'animate-pulse'; bgColor = 'bg-blue-200'; break;
+              case 'waiting':
+                emoji = '🤤'; animationClass = 'animate-pulse'; bgColor = 'bg-orange-200'; break;
+              default:
+                emoji = '😋'; bgColor = 'bg-yellow-200';
+            }
+
+            return (
+              <div className={`relative transition-all duration-300 transform ${characterState === 'happy' ? 'scale-110' : 'scale-100'}`}>
+                 <div className={`w-24 h-24 rounded-full ${bgColor} border-4 border-white shadow-xl flex items-center justify-center text-6xl transition-colors duration-500 overflow-hidden`}>
+                    <span className={animationClass} style={{ display: 'block' }}>{emoji}</span>
+                 </div>
+                 <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white px-2 py-0.5 rounded-md shadow-sm border border-slate-200 text-xs font-bold text-slate-600 whitespace-nowrap">
+                    许多同学
+                 </div>
+              </div>
+            );
+          };
+
+          return (
+            <div className="min-h-screen font-sans text-slate-800 p-4 md:p-8 bg-[url('https://img.freepik.com/free-vector/fast-food-restaurant-interior-with-wooden-furniture_1308-102080.jpg?w=1380&t=st=1701680000~exp=1701680600~hmac=1e1b1a1d1e1b1a1d1e1b1a1d1e1b1a1d1e1b1a1d1e1b1a1d1e1b1a1d1e1b1a1d')] bg-cover bg-center flex items-center justify-center overflow-x-hidden">
+              <div className="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
+
+              {showConfetti && <Confetti />}
+              {showReceipt && <Receipt items={cart} total={currentTotal} onClose={() => setShowReceipt(false)} />}
+
+              <div className="relative w-full max-w-5xl mx-auto bg-amber-50 rounded-[2.5rem] shadow-2xl overflow-hidden border-8 border-amber-200">
+                
+                {/* 头部 */}
+                <div className="bg-gradient-to-r from-red-600 to-red-500 p-5 text-white text-center relative overflow-hidden border-b-4 border-red-800 shadow-md z-10">
+                  <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none">
+                    <div className="absolute top-2 left-4 text-7xl animate-pulse">🍔</div>
+                    <div className="absolute bottom-2 right-4 text-7xl animate-pulse delay-700">🍟</div>
+                  </div>
+                  <h1 className="text-3xl md:text-5xl font-extrabold mb-2 flex items-center justify-center gap-3 drop-shadow-lg" style={{fontFamily: "'Comic Sans MS', 'cursive', sans-serif"}}>
+                    <DollarSign className="w-8 h-8 md:w-10 md:h-10 text-yellow-300" />
+                    许多的汉堡大挑战
+                    <DollarSign className="w-8 h-8 md:w-10 md:h-10 text-yellow-300" />
+                  </h1>
+                  <div className="flex justify-center gap-4 mt-2">
+                     <div className="bg-red-800/60 rounded-full px-4 py-1 backdrop-blur-md border border-yellow-300/50 shadow-sm flex items-center gap-2">
+                       <span>💰 预算: <span className="text-yellow-300 text-xl font-black">60</span> 元</span>
+                     </div>
+                     <div className="bg-red-800/60 rounded-full px-4 py-1 backdrop-blur-md border border-yellow-300/50 shadow-sm flex items-center gap-2">
+                       <span>🎯 目标: <span className="text-yellow-300 text-xl font-black">2</span> 份</span>
+                     </div>
+                  </div>
+                </div>
+
+                <div className="p-4 md:p-8 grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-10 bg-[url('https://www.transparenttextures.com/patterns/wood-pattern.png')] relative z-0">
+                  
+                  {/* 左侧：菜单 */}
+                  <div className="space-y-4 bg-white/90 p-5 rounded-3xl shadow-lg border-4 border-amber-100 backdrop-blur-sm h-fit">
+                    <div className="flex justify-between items-center mb-2 pb-2 border-b-2 border-amber-100">
+                      <h2 className="text-xl md:text-2xl font-extrabold text-amber-800 flex items-center gap-2">
+                        <Utensils className="w-6 h-6" /> 
+                        <span>今日特惠菜单</span>
+                      </h2>
+                      <span className="text-xs md:text-sm font-bold text-amber-800 bg-amber-200 px-3 py-1 rounded-full shadow-sm">
+                        已选: {cart.length}/2
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                      {menuItems.map((item) => (
+                        <button
+                          key={item.id}
+                          onClick={() => addToCart(item)}
+                          disabled={cart.length >= TARGET_COUNT}
+                          className={`relative group flex items-center p-3 md:p-4 rounded-2xl border-b-[6px] transition-all duration-200 transform
+                            bg-gradient-to-br ${item.color} text-white shadow-md
+                            ${cart.length >= TARGET_COUNT ? 'opacity-60 cursor-not-allowed filter grayscale-[0.3]' : 'hover:scale-[1.02] hover:-translate-y-1 hover:shadow-xl cursor-pointer active:scale-95 active:border-b-2 active:translate-y-1'}
+                          `}
+                        >
+                          <div className="bg-white/20 p-2 md:p-3 rounded-full shadow-inner mr-4 text-3xl md:text-4xl backdrop-blur-sm">
+                            {item.icon}
+                          </div>
+                          <div className="flex-1 text-left">
+                            <div className="flex justify-between items-center">
+                              <h3 className="font-extrabold text-xl md:text-2xl drop-shadow-sm">{item.name}</h3>
+                              <span className="text-2xl md:text-3xl font-black drop-shadow-sm bg-black/10 px-2 rounded-lg">¥{item.price}</span>
+                            </div>
+                            <p className="text-white/90 text-sm font-medium mt-1">{item.desc}</p>
+                          </div>
+                          <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-white text-amber-700 p-1 px-3 rounded-full shadow-lg font-bold text-xs">
+                            + 加入
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                    
+                    {/* 提示板 */}
+                    <div className="bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-amber-900 text-sm flex gap-3 items-center shadow-sm">
+                       <div className="bg-yellow-200 p-1 rounded-full">💡</div>
+                       <p className="font-bold">尝试组合不同的套餐，找出所有符合预算的方案！</p>
+                    </div>
+                  </div>
+
+                  {/* 右侧：餐盘与结算区 */}
+                  <div className="flex flex-col h-full gap-4">
+                    <div className="bg-amber-100/90 rounded-3xl p-5 flex-1 flex flex-col relative border-4 border-dashed border-amber-300 shadow-inner backdrop-blur-sm">
+                      <h2 className="text-xl md:text-2xl font-extrabold text-amber-800 mb-4 flex items-center gap-2">
+                        <ShoppingCart className="w-6 h-6" /> 
+                        <span>我的餐盘</span>
+                      </h2>
+
+                      {/* 餐盘列表 */}
+                      <div className="flex-1 flex flex-col items-center justify-start gap-3 min-h-[180px] bg-[url('https://www.transparenttextures.com/patterns/lined-paper.png')] bg-white/70 p-4 rounded-2xl shadow-inner border border-amber-200 overflow-y-auto">
+                        {cart.length === 0 && (
+                          <div className="text-center text-amber-400/60 flex flex-col items-center justify-center h-full mt-4">
+                            <div className="text-6xl mb-2 opacity-50">🍽️</div>
+                            <p className="font-bold">肚子好饿，快点餐吧！</p>
+                          </div>
+                        )}
+                        
+                        {cart.map((item, index) => (
+                          <div key={`${item.id}-${index}`} className="w-full bg-white p-3 rounded-xl shadow-md flex justify-between items-center animate-in slide-in-from-bottom-4 fade-in duration-300 border-l-8 border-amber-400 group">
+                            <div className="flex items-center gap-3">
+                              <div className="text-2xl">{item.icon}</div>
+                              <div>
+                                <span className="font-extrabold text-slate-700 block">{item.name}</span>
+                                <span className="text-xs text-slate-500">{item.desc}</span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="font-black text-xl text-amber-600">¥{item.price}</span>
+                              <button 
+                                onClick={() => removeFromCart(index)}
+                                className="text-slate-300 hover:text-red-500 transition-colors"
+                              >
+                                <XCircle size={20} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* 互动反馈区 */}
+                      <div className="mt-4 flex items-end gap-3 min-h-[100px]">
+                         {/* 角色头像 */}
+                         <div className="flex-shrink-0 z-20">
+                            {renderCharacter()}
+                         </div>
+
+                         {/* 气泡对话框 */}
+                         <div className={`flex-1 relative bg-white p-4 rounded-2xl rounded-bl-none border-2 shadow-lg transition-all duration-300
+                            ${feedback ? (feedback.type === 'error' ? 'border-red-400 bg-red-50' : feedback.type === 'success' ? 'border-green-400 bg-green-50' : 'border-blue-400 bg-blue-50') : 'border-slate-200'}
+                         `}>
+                            <div className={`absolute -left-[10px] bottom-[15px] w-0 h-0 border-t-[10px] border-t-transparent border-r-[12px] border-b-[10px] border-b-transparent
+                                ${feedback ? (feedback.type === 'error' ? 'border-r-red-400' : feedback.type === 'success' ? 'border-r-green-400' : 'border-r-blue-400') : 'border-r-slate-200'}
+                            `}></div>
+                            <div className={`absolute -left-[7px] bottom-[15px] w-0 h-0 border-t-[10px] border-t-transparent border-r-[12px] border-b-[10px] border-b-transparent z-10
+                                ${feedback ? (feedback.type === 'error' ? 'border-r-red-50' : feedback.type === 'success' ? 'border-r-green-50' : 'border-r-blue-50') : 'border-r-white'}
+                            `}></div>
+
+                            <p className={`text-sm md:text-base font-bold ${!feedback ? 'text-slate-400 italic' : 'text-slate-800'}`}>
+                              {feedback ? feedback.msg : "嗯... 该选哪两个套餐呢？(只要总价 ≤ 60 都可以哦)"}
+                            </p>
+                         </div>
+                      </div>
+
+                      {/* 结算按钮区 */}
+                      <div className="mt-4 pt-4 border-t-4 border-amber-200/50 flex gap-3">
+                         <div className="flex-1 bg-white/60 p-2 px-4 rounded-xl border border-amber-100 flex flex-col justify-center">
+                            <span className="text-xs font-bold text-amber-800">总计</span>
+                            <span className={`text-2xl font-black ${currentTotal > BUDGET ? 'text-red-500' : 'text-slate-800'}`}>¥{currentTotal}</span>
+                         </div>
+                         
+                         <button 
+                            onClick={resetCart}
+                            className="aspect-square h-auto rounded-xl border-2 border-slate-300 bg-white text-slate-400 hover:text-slate-600 hover:border-slate-400 flex items-center justify-center transition-colors"
+                            title="重置"
+                          >
+                            <RefreshCw size={24} />
+                          </button>
+
+                         <button 
+                            onClick={handleCheckout}
+                            disabled={cart.length !== 2}
+                            className={`flex-[2] rounded-xl font-extrabold text-xl shadow-lg flex items-center justify-center gap-2 transition-all transform border-b-4 active:border-b-0 active:translate-y-1
+                              ${shake ? 'animate-shake bg-red-500 border-red-700 text-white' : ''}
+                              ${cart.length === 2 
+                                ? 'bg-gradient-to-r from-green-500 to-green-600 border-green-700 text-white hover:brightness-110' 
+                                : 'bg-slate-300 border-slate-400 text-slate-500 cursor-not-allowed'}
+                            `}
+                          >
+                            {shake ? '超支啦!' : '结账'}
+                            {!shake && <CheckCircle size={24} />}
+                          </button>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>
+
+                {/* 底部：成就/记录区 */}
+                <div className="bg-slate-800 p-6 text-white border-t-8 border-amber-600 bg-[url('https://www.transparenttextures.com/patterns/dark-wood.png')]">
+                  <div className="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                    <h3 className="text-xl font-bold flex items-center gap-2">
+                      <Trophy className="text-yellow-400 w-6 h-6" /> 
+                      <span>收集进度 ({foundStrategies.length}/{totalPossibleSolutions})</span>
+                    </h3>
+                    <div className="w-full md:w-1/2 bg-slate-700 h-4 rounded-full overflow-hidden border border-slate-600">
+                      <div 
+                        className="bg-gradient-to-r from-yellow-400 to-orange-500 h-full transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(250,204,21,0.5)]" 
+                        style={{ width: `${progress}%` }}
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {['A+A', 'A+B', 'A+C', 'B+B'].map((combo) => {
+                      const isFound = foundStrategies.includes(combo);
+                      let price = 0;
+                      let label = '';
+                      if(combo === 'A+A') { price = 50; label = 'A + A'; }
+                      if(combo === 'A+B') { price = 54; label = 'A + B'; }
+                      if(combo === 'A+C') { price = 58; label = 'A + C'; }
+                      if(combo === 'B+B') { price = 58; label = 'B + B'; }
+
+                      return (
+                        <div 
+                          key={combo} 
+                          className={`p-3 rounded-xl border-2 text-center transition-all duration-500
+                            ${isFound 
+                              ? 'bg-green-600/20 border-green-500 text-green-300 shadow-[0_0_15px_rgba(34,197,94,0.3)]' 
+                              : 'bg-slate-700/30 border-slate-600 text-slate-500 border-dashed'
+                            }`}
+                        >
+                          <div className="font-black text-lg">{isFound ? `¥${price}` : '?'}</div>
+                          <div className="text-xs font-bold opacity-80">{isFound ? label : '待解锁'}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  
+                  {foundStrategies.length === totalPossibleSolutions && (
+                    <div className="mt-6 flex flex-col items-center animate-in zoom-in duration-500">
+                       <div className="text-4xl mb-2">🏆</div>
+                       <div className="text-yellow-300 font-black text-2xl text-center">恭喜！你不仅喂饱了许多同学，还成为了省钱专家！</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<BurgerChallenge />);
+    </script>
+</body>
+</html>
